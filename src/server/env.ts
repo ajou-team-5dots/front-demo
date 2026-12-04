@@ -72,6 +72,26 @@ export const getLambdaConfig = (): LambdaConfig => ({
   roleArn: optionalRoleArn(),
 });
 
+export interface BackendConfig {
+  /** NestJS backend base URL, no trailing slash. */
+  url: string;
+  /** Sent as x-api-key. Server only: never NEXT_PUBLIC_, never logged. */
+  apiKey: string;
+}
+
+/**
+ * /api/v3 (the /v3-test proxy) is open on the dev server and on Vercel preview deployments only.
+ * Production answers 404: the proxy attaches our API key, so it must not be public. Preview
+ * deployments are expected to sit behind Vercel deployment protection (login).
+ */
+export const isV3ProxyEnabled = (): boolean =>
+  isDevelopment() || process.env.VERCEL_ENV === 'preview';
+
+export const getBackendConfig = (): BackendConfig => ({
+  url: required('BACKEND_URL').replace(/\/+$/, ''),
+  apiKey: required('BACKEND_API_KEY'),
+});
+
 export type PrecomputedConfig =
   | { source: 'local'; dir: string }
   | { source: 's3'; bucket: string; prefix: string; roleArn: string | undefined };
