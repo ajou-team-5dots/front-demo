@@ -3,10 +3,11 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  // readPrecomputed() picks its folder from an env var, so file tracing cannot see these JSON
-  // files. Include them in every server route so PRECOMPUTED_SOURCE=local works on Vercel.
+  // readPrecomputed() and the fixture reader build their paths at run time, so file tracing
+  // cannot see these JSON files. Include them in every server route so PRECOMPUTED_SOURCE=local
+  // and DATA_SOURCE=fixture work on Vercel.
   outputFileTracingIncludes: {
-    '/*': ['./data/precomputed/**/*.json'],
+    '/*': ['./data/precomputed/**/*.json', './data/fixtures/queries/*.json'],
   },
   partialPrefetching: true,
   // The detail used to be its own route; it now opens on the board (/?m=). A config redirect

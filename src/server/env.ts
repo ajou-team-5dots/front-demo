@@ -44,17 +44,14 @@ const DATA_SOURCES: readonly DataSource[] = ['direct', 'lambda', 'fixture'];
 /**
  * direct = @clickhouse/client from this machine (local dev), lambda = query Lambda over OIDC,
  * fixture = recorded results in data/fixtures (no DB or AWS variables needed). Each mode reads
- * only its own variables, when its first query runs. fixture is refused on Vercel production so
- * a stray env var can never serve recorded data as the live board.
+ * only its own variables, when its first query runs. fixture also serves Vercel production: the
+ * demo deployment runs on the recordings since the database was shut down after the evaluation.
  */
 export const getDataSource = (): DataSource => {
   const value = process.env.DATA_SOURCE ?? 'direct';
   const source = DATA_SOURCES.find((s) => s === value);
   if (!source) {
     throw new Error(`DATA_SOURCE는 direct, lambda, fixture 중 하나여야 합니다 (지금: ${value})`);
-  }
-  if (source === 'fixture' && process.env.VERCEL_ENV === 'production') {
-    throw new Error('DATA_SOURCE=fixture는 운영 배포에서 쓸 수 없습니다. lambda로 설정하세요.');
   }
   return source;
 };

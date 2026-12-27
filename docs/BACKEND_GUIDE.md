@@ -184,12 +184,12 @@ export default function Home() {
 
 ## 5-1. 녹화 데이터 (`DATA_SOURCE=fixture`)
 
-디자이너처럼 DB·AWS 없이 화면만 띄울 때 쓴다. `.env.local`에 `DATA_SOURCE=fixture` 한 줄이면 되고, `query()`가 `data/fixtures/queries/<key>.json`에서 결과를 돌려준다.
+DB·AWS 없이 화면을 띄울 때 쓴다. 디자이너의 로컬 실행과, 평가 뒤 DB를 내린 Vercel 데모 배포(12/27부터)가 이 모드로 돈다. `.env.local`(Vercel은 환경 변수)에 `DATA_SOURCE=fixture` 한 줄이면 되고, `query()`가 `data/fixtures/queries/<key>.json`에서 결과를 돌려준다. `next.config.ts`가 이 파일들을 배포에 넣는다.
 
 - 키는 공백을 정리한 SQL과 이름순 params의 sha256이다. 데이터 함수의 SQL이 바뀌면 키가 달라져 "녹화된 조회 결과가 없습니다"로 실패한다(오래된 결과가 조용히 나오지 않는다).
-- 녹화 범위: 몬스터 36종 × 기간(현재/전체) × 고활동(포함/제외)의 개요와 상세, 흐름 칸 선택 없음. 흐름 칸 선택은 예시 4종(`elderroot_stage_1`, `small_zombie`, `rift_stalker_strong`, `iron_guardian_weak`)의 레벨 `1~19`만 녹화한다. 칸 조합(몬스터당 100개)을 다 녹화하면 7천여 조회, 29MB가 되어 뺐다. 녹화 안 된 상세는 "디자인 예시 데이터에는 없는 화면입니다"로 보인다.
+- 녹화 범위: 몬스터 36종 × 기간(현재/전체) × 고활동(포함/제외)의 개요와 상세, 흐름 칸 선택 없음. 흐름 칸 선택은 예시 4종(`elderroot_stage_1`, `small_zombie`, `rift_stalker_strong`, `iron_guardian_weak`)의 레벨 `1~19`만 녹화한다. 칸 조합(몬스터당 100개)을 다 녹화하면 7천여 조회, 29MB가 되어 뺐다. 화면은 상세 추이에 흐름 칸 선택을 쓰지 않으므로, 녹화 안 된 조회는 SQL이 바뀐 경우뿐이다. 그때 개요·상세는 오류 화면 대신 "녹화된 데이터에 없는 화면입니다"로 보인다. `tests/fixture.test.ts`가 보드의 모든 화면(개요 4범위, 목록의 몬스터별 상세)에 녹화가 있는지 검사한다.
 - 단계·역할·검색 필터는 페이지 안에서 거르므로 조회가 없다.
-- Vercel 운영(`VERCEL_ENV=production`)에서는 `fixture`를 거부한다.
+- Vercel 운영(`VERCEL_ENV=production`)에서도 쓸 수 있다. `/api/health`는 이 모드에서 DB를 조회하지 않고 `{ ok: true, source: "fixture" }`를 돌려준다.
 
 다시 녹화하는 때: 적재·배치로 **데이터가 바뀌었을 때**, 또는 데이터 함수의 **SQL이나 params가 바뀌었을 때**(fixture 모드에서 "녹화된 조회 결과가 없습니다"가 나오면 이 경우다).
 

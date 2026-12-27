@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { MissingDetail, MonsterDetail } from '@/components/board/detail/monster-detail';
 import { MainBoard } from '@/components/board/main/main-board';
 import { BoardFrame, DetailSkeleton, MainSkeleton } from '@/components/board/shell/board-frame';
+import { EmptyState } from '@/components/board/shell/empty-state';
 import { FilterBar } from '@/components/board/shell/filter-bar';
 import { parseFilters, parseMonster, parsePick } from '@/lib/board-filters';
 import { dayRange, filterRows, stagesOf } from '@/lib/board-rows';
@@ -10,6 +11,8 @@ import { getDataRange, getFlow, getMonsterTrend, getPatches } from '@/server/dat
 import { getMonsterDetail, getMonsterList, getPatchRisk } from '@/server/data/monsters';
 import { isFixtureMissing } from '@/server/db/query';
 import type { BoardFilters } from '@/types/board';
+
+const FIXTURE_MISSING_MESSAGE = '녹화된 데이터에 없는 화면입니다';
 
 interface DetailContentProps {
   monster: string | null;
@@ -34,9 +37,9 @@ async function DetailContent({ monster, filters }: DetailContentProps) {
       getDataRange(),
     ]);
   } catch (error) {
-    // DATA_SOURCE=fixture records only some screens (e.g. no flow pick on most monsters).
+    // DATA_SOURCE=fixture: a query with no recording (its SQL changed after the recording).
     if (isFixtureMissing(error)) {
-      return <MissingDetail monster={monster} message="디자인 예시 데이터에는 없는 화면입니다" />;
+      return <MissingDetail monster={monster} message={FIXTURE_MISSING_MESSAGE} />;
     }
     throw error;
   }
@@ -69,10 +72,25 @@ async function MainContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'
   const filters = parseFilters(query);
   const pick = parsePick(query);
   const asked = parseMonster(query);
-  const [all, flow] = await Promise.all([
-    getMonsterList(filters.heavy, filters.period),
-    getFlow(filters.heavy, filters.period),
-  ]);
+  let loaded;
+  try {
+    loaded = await Promise.all([
+      getMonsterList(filters.heavy, filters.period),
+      getFlow(filters.heavy, filters.period),
+    ]);
+  } catch (error) {
+    // DATA_SOURCE=fixture: a query whose SQL changed after the recording has no result. Show an
+    // empty board instead of the error page, so the rest of the demo keeps working.
+    if (isFixtureMissing(error)) {
+      return (
+        <div className="flex h-[200px] rounded-panel bg-panel">
+          <EmptyState>{FIXTURE_MISSING_MESSAGE}</EmptyState>
+        </div>
+      );
+    }
+    throw error;
+  }
+  const [all, flow] = loaded;
   // Only a monster of this batch opens (and fetches) a detail; any other ?m= shows the overview,
   // so random strings never reach the detail queries or their cache.
   const monster = asked && all.some((r) => r.monster === asked) ? asked : null;
