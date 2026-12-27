@@ -11,6 +11,8 @@ export async function GET(request: Request) {
   if (denied) return denied;
 
   const source = getDataSource();
+  // The recordings hold no game_events count, and there is no database to reach.
+  if (source === 'fixture') return Response.json({ ok: true, source });
   const started = Date.now();
   try {
     const [row] = await query<{ rows: number }>(
